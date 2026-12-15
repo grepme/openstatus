@@ -5,6 +5,7 @@ import { monitorRegions } from "../../db/src/schema/constants";
 import { frozenMonitorUptimeMonthSchema } from "../../db/src/schema/frozen_uptime/month";
 import { env } from "./env";
 import { withStatusErrors } from "./fetch";
+import { getCpCatAnalyticsAdapter } from "./cpcat";
 import {
   headersSchema,
   timingPhasesSchema,
@@ -468,9 +469,10 @@ export class OSTinybird {
     // Tests must never reach a real instance whatever token sits in the env —
     // checked here so no call site can forget it.
     const noop = isTinybirdNoop(config.noop);
+    const hasCpCat = getCpCatAnalyticsAdapter() !== null;
     // An empty token cannot authenticate, so noop keeps pipes resolving empty
-    // instead of throwing at every call site.
-    if (noop || !config.token) {
+    // instead of throwing at every call site (unless CpCat backend is active).
+    if (noop || (!config.token && !hasCpCat)) {
       if (!noop) {
         console.warn(
           "[tinybird] no token configured — every pipe will return empty data",
@@ -480,7 +482,7 @@ export class OSTinybird {
     } else {
       this.tb = withStatusErrors(
         new Client({
-          token: config.token,
+          token: config.token || "cpcat",
           baseUrl: config.baseUrl || TINYBIRD_DEFAULT_URL,
         }),
       );

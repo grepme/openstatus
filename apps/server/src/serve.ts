@@ -9,7 +9,7 @@ import { settleBackgroundTasks } from "./libs/background";
 import { listenOptions } from "./libs/listen";
 import { heartbeatBatcher } from "./routes/heartbeat";
 
-const port = 3000;
+const port = Number(process.env.PORT) || 3000;
 
 // Leaves headroom under Fly's kill_timeout (30s) for the OTLP log flush.
 const SHUTDOWN_GRACE_MS = 20_000;

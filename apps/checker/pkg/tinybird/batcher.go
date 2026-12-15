@@ -9,7 +9,6 @@ import (
 	"io"
 	"math/rand/v2"
 	"net/http"
-	"net/url"
 	"strconv"
 	"sync"
 	"time"
@@ -237,16 +236,13 @@ func (b *Batcher) sendWithRetry(ctx context.Context, target *batch, event *Flush
 		return fmt.Errorf("flush not attempted: %w", err)
 	}
 
-	requestURL, err := url.Parse(b.baseURL)
+	targetURL, err := buildIngestURL(b.baseURL, target.dataSource)
 	if err != nil {
-		return fmt.Errorf("unable to parse url: %w", err)
+		return err
 	}
-	q := requestURL.Query()
-	q.Add("name", target.dataSource)
-	requestURL.RawQuery = q.Encode()
 
 	for {
-		req, err := http.NewRequestWithContext(ctx, http.MethodPost, requestURL.String(), bytes.NewReader(target.body.Bytes()))
+		req, err := http.NewRequestWithContext(ctx, http.MethodPost, targetURL, bytes.NewReader(target.body.Bytes()))
 		if err != nil {
 			return fmt.Errorf("unable to create request: %w", err)
 		}
@@ -266,7 +262,7 @@ func (b *Batcher) sendWithRetry(ctx context.Context, target *batch, event *Flush
 			_, _ = io.Copy(io.Discard, io.LimitReader(resp.Body, 64<<10))
 			resp.Body.Close()
 
-			if resp.StatusCode == http.StatusAccepted {
+			if resp.StatusCode == http.StatusAccepted || resp.StatusCode == http.StatusOK {
 				return nil
 			}
 			err = fmt.Errorf("unexpected status code: %d", resp.StatusCode)

@@ -42,13 +42,9 @@ export function quorumGuardSql(params: QuorumParams): SQL {
  * hand — currently just the drift sweep, which scans every monitor at once.
  */
 export function csvRegionCountSql(): SQL {
-  // distinct, like uniqueRegions: stored regions may repeat a code
-  return sql`(WITH RECURSIVE split(rest, region) AS (
-      SELECT ${monitor.regions} || ',', ''
-      UNION ALL
-      SELECT substr(rest, instr(rest, ',') + 1), trim(substr(rest, 1, instr(rest, ',') - 1))
-      FROM split WHERE rest <> ''
-    ) SELECT count(DISTINCT region) FROM split WHERE region <> '')`;
+  // Count comma-separated region codes with pure scalar SQL (portable across
+  // SQLite and CpCat libSQL without correlated recursive CTEs inside HAVING).
+  return sql`(CASE WHEN trim(replace(${monitor.regions}, ' ', '')) = '' THEN 0 ELSE length(trim(replace(${monitor.regions}, ' ', ''))) - length(replace(trim(replace(${monitor.regions}, ' ', '')), ',', '')) + 1 END)`;
 }
 
 export function csvRegionMemberSql(region: SQL): SQL {

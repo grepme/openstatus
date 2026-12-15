@@ -25,6 +25,15 @@ export const getValidSubdomain = (host?: string | null) => {
     return match?.[1] || null;
   }
 
+  // Exclude hosting preview/app domains from being treated as custom-domain subdomains
+  const hostWithoutPort = stripHostPort(host)?.toLowerCase() ?? "";
+  if (
+    hostWithoutPort.endsWith(".vercel.app") ||
+    hostWithoutPort.endsWith(".fly.dev")
+  ) {
+    return null;
+  }
+
   // we should improve here for custom vercel deploy page
   if (host?.includes(".") && !host.includes(".vercel.app")) {
     const candidate = host.split(".")[0];

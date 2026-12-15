@@ -40,10 +40,13 @@ export function resolveRoute({
   let prefix: string;
   let type: RouteType;
 
+  const effectiveHost = stripHostPort(host ?? urlHost)?.toLowerCase() ?? "";
+
   if (
     hostnames.length > 2 &&
     hostnames[0] !== "www" &&
-    !urlHost.endsWith(".vercel.app")
+    !effectiveHost.endsWith(".vercel.app") &&
+    !effectiveHost.endsWith(".fly.dev")
   ) {
     prefix = hostnames[0].toLowerCase();
     type = "hostname";

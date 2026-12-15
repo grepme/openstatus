@@ -1,4 +1,5 @@
 import type { Tinybird } from "@chronark/zod-bird";
+import { getCpCatAnalyticsAdapter } from "./cpcat";
 
 const MAX_ATTEMPTS = 10;
 
@@ -31,6 +32,10 @@ export async function tinybirdFetch(
   sleep: (ms: number) => Promise<void> = (ms) =>
     new Promise((r) => setTimeout(r, ms)),
 ): Promise<unknown> {
+  const cpcat = getCpCatAnalyticsAdapter();
+  if (cpcat) {
+    return cpcat.handleRequest(url, opts);
+  }
   let res: Response | undefined;
   for (let i = 0; i < MAX_ATTEMPTS; i++) {
     res = await fetch(url, opts);
